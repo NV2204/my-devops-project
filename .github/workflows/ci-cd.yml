@@ -11,7 +11,6 @@ on:
       - main
 
 jobs:
-
   # JOB 1: Test application
   build-and-test:
     runs-on: ubuntu-latest
@@ -60,28 +59,3 @@ jobs:
           tags: |
             nelsonnv/my-devops-app:latest
             nelsonnv/my-devops-app:${{ github.sha }}
-
-  # JOB 3: Deploy to local Minikube
-  deploy-to-kubernetes:
-    needs: docker-build-push
-    runs-on: [self-hosted, macOS, ARM64]
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Check Kubernetes connection
-        run: kubectl get nodes
-
-      - name: Deploy application
-        run: |
-          kubectl apply -f k8s/service.yaml
-
-          kubectl set image deployment/my-devops-app \
-            my-devops-app=nelsonnv/my-devops-app:${{ github.sha }}
-
-      - name: Verify Kubernetes deployment
-        run: |
-          kubectl rollout status deployment/my-devops-app
-          kubectl get pods
-          kubectl get services

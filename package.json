@@ -1,0 +1,16 @@
+{
+  "name": "devops-demo",
+  "version": "1.0.0",
+  "description": "GitHub Actions Docker Kubernetes CI/CD project",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4"
+  }
+}

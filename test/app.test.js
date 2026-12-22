@@ -10,7 +10,10 @@ describe('DevOps Demo Application', () => {
         const response = await request(app).get('/');
 
         assert.strictEqual(response.status, 200);
-        assert.match(response.text, /Hello, DevOps!/);
+        assert.match(response.text, /DevOps Hub/);
+        assert.match(response.text, /GitHub Actions/);
+        assert.match(response.text, /Docker/);
+        assert.match(response.text, /Kubernetes/);
     });
 
     it('should return healthy status', async () => {

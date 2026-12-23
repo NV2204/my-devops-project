@@ -11,7 +11,7 @@ on:
       - main
 
 jobs:
-  # JOB 1: Build and Test
+  # JOB 1: Test application
   build-and-test:
     runs-on: ubuntu-latest
 
@@ -31,7 +31,7 @@ jobs:
       - name: Run automated tests
         run: npm test
 
-  # JOB 2: Docker Build and Push
+  # JOB 2: Build and push Docker image
   docker-build-push:
     needs: build-and-test
     if: github.event_name == 'push'
@@ -59,39 +59,3 @@ jobs:
           tags: |
             nelsonnv/my-devops-app:latest
             nelsonnv/my-devops-app:${{ github.sha }}
-
-  # JOB 3: Deploy to Minikube
-  deploy-to-kubernetes:
-    needs: docker-build-push
-    if: github.event_name == 'push'
-    runs-on: [self-hosted, macOS, ARM64]
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Check Docker and Minikube
-        run: |
-          docker version
-          minikube status
-          kubectl get nodes
-
-      - name: Deploy Kubernetes resources
-        run: |
-          kubectl apply -f k8s/
-
-      - name: Update application image
-        run: |
-          kubectl set image deployment/my-devops-app \
-            my-devops-app=nelsonnv/my-devops-app:${{ github.sha }}
-
-      - name: Wait for deployment
-        run: |
-          kubectl rollout status deployment/my-devops-app \
-            --timeout=180s
-
-      - name: Verify Kubernetes pods
-        run: |
-          kubectl get deployments
-          kubectl get pods
-          kubectl get services

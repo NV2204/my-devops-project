@@ -6,66 +6,86 @@ set -euo pipefail
 IMAGE="nelsonnv/my-devops-app"
 DEPLOYMENT="my-devops-app"
 CONTAINER="my-devops-app"
+NAMESPACE="default"
 
 echo "=================================="
-echo " Local Kubernetes Deployment"
+echo " Automatic Minikube Deployment"
 echo "=================================="
 
-# 1. Check GitHub authentication
+# 1. Verify GitHub authentication
 echo "Checking GitHub authentication..."
 gh auth status
 
-# 2. Find latest successful push workflow
-echo "Finding latest successful GitHub Actions build..."
+# 2. Get the latest completed push workflow
+echo "Checking latest GitHub Actions build..."
 
-SHA=$(gh run list \
+RUN=$(gh run list \
   --workflow ci-cd.yml \
   --branch main \
   --event push \
-  --status success \
   --limit 1 \
-  --json headSha \
-  --jq '.[0].headSha // empty')
+  --json status,conclusion,headSha)
+
+SHA=$(echo "$RUN" | jq -r '.[0].headSha // empty')
+STATUS=$(echo "$RUN" | jq -r '.[0].status // empty')
+CONCLUSION=$(echo "$RUN" | jq -r '.[0].conclusion // empty')
 
 if [ -z "$SHA" ]; then
-  echo "ERROR: No successful push workflow found."
+  echo "No GitHub Actions run found."
   exit 1
+fi
+
+if [ "$STATUS" != "completed" ] || [ "$CONCLUSION" != "success" ]; then
+  echo "Latest workflow has not succeeded. Skipping deployment."
+  exit 0
 fi
 
 echo "Successful commit: $SHA"
 
-# 3. Check Minikube
+# 3. Verify Minikube
 echo "Checking Minikube..."
-
 minikube status
-
 kubectl get nodes
 
-# 4. Pull exact Docker image
-echo "Pulling Docker image..."
+# 4. Apply Kubernetes resources
+echo "Applying Kubernetes manifests..."
+kubectl apply -f k8s/
 
-docker pull "$IMAGE:$SHA"
+# 5. Check whether this version is already deployed
+CURRENT_IMAGE=$(kubectl get deployment "$DEPLOYMENT" \
+  -n "$NAMESPACE" \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="my-devops-app")].image}' \
+  2>/dev/null || true)
 
-# 5. Update Kubernetes deployment
-echo "Updating Kubernetes deployment..."
+TARGET_IMAGE="$IMAGE:$SHA"
 
-kubectl set image deployment/$DEPLOYMENT \
-  $CONTAINER=$IMAGE:$SHA
+if [ "$CURRENT_IMAGE" = "$TARGET_IMAGE" ]; then
+  echo "This commit is already deployed: $SHA"
+  exit 0
+fi
 
-# 6. Verify rollout
-echo "Waiting for deployment..."
+# 6. Update deployment to exact Git commit image
+echo "Deploying image: $TARGET_IMAGE"
 
-kubectl rollout status deployment/$DEPLOYMENT \
+kubectl set image deployment/"$DEPLOYMENT" \
+  "$CONTAINER=$TARGET_IMAGE" \
+  -n "$NAMESPACE"
+
+# 7. Wait for successful rollout
+echo "Waiting for Kubernetes rollout..."
+
+kubectl rollout status deployment/"$DEPLOYMENT" \
+  -n "$NAMESPACE" \
   --timeout=180s
 
-# 7. Show application resources
-echo "Checking application pods..."
+# 8. Verify deployment
+echo "Checking pods..."
+kubectl get pods -n "$NAMESPACE" -l app=my-devops-app
 
-kubectl get pods -l app=my-devops-app
-
-kubectl get services
+echo "Checking services..."
+kubectl get services -n "$NAMESPACE"
 
 echo "=================================="
-echo " Deployment completed successfully!"
+echo "Deployment completed successfully!"
+echo "Commit: $SHA"
 echo "=================================="
-

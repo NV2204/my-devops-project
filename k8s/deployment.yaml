@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: my-devops-app
-          image: nelsonnv/my-devops-app:latest
+          image: nelsonnv/my-devops-app:59784dc7a8582bb7163c3ba8170d57d9f9238ae5
           imagePullPolicy: Always
 
           ports:

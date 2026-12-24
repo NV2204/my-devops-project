@@ -1,0 +1,14 @@
+replicaCount: 2
+
+image:
+  repository: nelsonnv/my-devops-app
+  tag: "e15bf74493ea4a20e5180850a64bce23bd2f902f"
+  pullPolicy: Always
+
+containerPort: 3000
+
+service:
+  type: NodePort
+  port: 3000
+  targetPort: 3000
+  nodePort: 30080

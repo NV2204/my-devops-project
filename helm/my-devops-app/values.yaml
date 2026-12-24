@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: nelsonnv/my-devops-app
-  tag: "e15bf74493ea4a20e5180850a64bce23bd2f902f"
+  tag: "edf345897f8e9145b6e9ae92773618480e30a821"
   pullPolicy: Always
 
 containerPort: 3000
